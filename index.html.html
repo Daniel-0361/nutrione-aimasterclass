@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>위탁사 개인정보보호 점검 현황 대시보드 (2023–2026)</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page:           #f9f9f7;
+    --surface-1:      #fcfcfb;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --grid:           #e1e0d9;
+    --axis:           #c3c2b7;
+    --border:         rgba(11,11,11,0.10);
+    --series-1:       #2a78d6;
+    --series-2:       #eb6834;
+    --chip-hover:     rgba(11,11,11,0.05);
+    --chip-active-bg: #0b0b0b;
+    --chip-active-fg: #fcfcfb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page:           #0d0d0d;
+      --surface-1:      #1a1a19;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --grid:           #2c2c2a;
+      --axis:           #383835;
+      --border:         rgba(255,255,255,0.10);
+      --series-1:       #3987e5;
+      --series-2:       #d95926;
+      --chip-hover:     rgba(255,255,255,0.08);
+      --chip-active-bg: #ffffff;
+      --chip-active-fg: #1a1a19;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page:           #0d0d0d;
+    --surface-1:      #1a1a19;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #898781;
+    --grid:           #2c2c2a;
+    --axis:           #383835;
+    --border:         rgba(255,255,255,0.10);
+    --series-1:       #3987e5;
+    --series-2:       #d95926;
+    --chip-hover:     rgba(255,255,255,0.08);
+    --chip-active-bg: #ffffff;
+    --chip-active-fg: #1a1a19;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 20px 64px; }
+
+  header.page-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; }
+  h1 { font-size: 22px; font-weight: 650; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { color: var(--text-secondary); font-size: 13px; margin: 0; }
+  .src { color: var(--text-muted); font-size: 12px; margin: 6px 0 0; }
+
+  .btn {
+    font: inherit; font-size: 12px; color: var(--text-secondary);
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 12px; cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { background: var(--chip-hover); }
+
+  /* filter row — one row above everything it scopes */
+  .filters {
+    display: flex; flex-wrap: wrap; gap: 20px 32px; align-items: center;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 18px; margin-bottom: 20px;
+  }
+  .fgroup { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .flabel { font-size: 12px; color: var(--text-muted); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    font: inherit; font-size: 12.5px; color: var(--text-secondary);
+    background: transparent; border: 1px solid var(--border);
+    border-radius: 999px; padding: 5px 13px; cursor: pointer; min-height: 30px;
+  }
+  .chip:hover { background: var(--chip-hover); }
+  .chip[aria-pressed="true"] { background: var(--chip-active-bg); color: var(--chip-active-fg); border-color: var(--chip-active-bg); }
+  .chip:focus-visible, .btn:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+
+  /* stat tiles */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+  .tile .label { font-size: 12.5px; color: var(--text-secondary); margin-bottom: 6px; }
+  .tile .value { font-size: 30px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; }
+  .tile .unit { font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 3px; }
+  .tile .foot { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+  .tile.hero .value { font-size: 52px; }
+  .tile.hero { grid-column: span 1; }
+
+  /* cards */
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: 18px; }
+  @media (min-width: 900px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px 18px; margin-bottom: 18px; min-width: 0; }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+  .card h2 { font-size: 15px; font-weight: 620; margin: 0; }
+  .card .note { font-size: 12px; color: var(--text-muted); margin: 0 0 14px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 0 0 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-secondary); }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .plot { overflow-x: auto; min-width: 0; }
+  .plot svg { display: block; width: 100%; height: auto; min-width: 500px; }
+
+  /* tables */
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; font-size: 12px; color: var(--text-muted); padding-bottom: 8px; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+  th { color: var(--text-secondary); font-weight: 600; }
+  th:first-child, td:first-child, .tl { text-align: left; }
+  tbody tr:hover td { background: var(--chip-hover); }
+  tfoot td, tfoot th { font-weight: 650; border-top: 2px solid var(--axis); border-bottom: none; }
+  .tablewrap { overflow-x: auto; margin-top: 12px; }
+  .tableview[hidden] { display: none; }
+  .dot-inline { width: 9px; height: 9px; border-radius: 999px; display: inline-block; margin-right: 6px; vertical-align: -1px; }
+
+  /* tooltip */
+  #tip {
+    position: fixed; pointer-events: none; z-index: 50; opacity: 0; transition: opacity .09s;
+    background: var(--surface-1); color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px;
+    font-size: 12.5px; line-height: 1.45; box-shadow: 0 6px 20px rgba(0,0,0,.16); max-width: 260px;
+  }
+  #tip b { font-weight: 640; }
+  #tip .t-sub { color: var(--text-secondary); }
+
+  .axis-text { fill: var(--text-muted); font-size: 11px; }
+  .val-text  { fill: var(--text-secondary); font-size: 11.5px; font-weight: 600; }
+  .cat-text  { fill: var(--text-secondary); font-size: 11.5px; }
+  .hit:focus-visible { outline: 2px solid var(--series-1); outline-offset: 1px; }
+  footer { color: var(--text-muted); font-size: 12px; margin-top: 28px; }
+  footer ul { margin: 6px 0 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="page-head">
+    <div>
+      <h1>위탁사 개인정보보호 점검 현황</h1>
+      <p class="sub">2023년 ~ 2026년 · 개인정보 위탁사(수탁자 점검 요구사)로부터 수검한 점검 이력</p>
+      <p class="src">출처: 「개인정보보호 점검내역」 폴더의 하위 폴더 27건(YYMMDD_위탁사_구분)과 폴더별 실제 증빙 파일 수 · 집계 기준일 2026-07-28</p>
+    </div>
+    <button class="btn" id="themeBtn" type="button">다크 모드</button>
+  </header>
+
+  <div class="filters">
+    <div class="fgroup">
+      <span class="flabel">연도</span>
+      <div class="chips" id="yearChips" role="group" aria-label="연도 필터"></div>
+    </div>
+    <div class="fgroup">
+      <span class="flabel">점검 구분</span>
+      <div class="chips" id="kindChips" role="group" aria-label="점검 구분 필터"></div>
+    </div>
+    <div class="fgroup" style="margin-left:auto">
+      <span class="flabel" id="sliceInfo"></span>
+    </div>
+  </div>
+
+  <section class="tiles" id="tiles"></section>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="card-head">
+        <h2>연도별 점검 횟수</h2>
+        <button class="btn" type="button" data-toggle="tbl-year">표로 보기</button>
+      </div>
+      <p class="note">막대 위 숫자는 해당 연도 총 점검 건수입니다.</p>
+      <div class="legend" id="legend1"></div>
+      <div class="plot"><svg id="chartYear" role="img" aria-labelledby="cy-title"><title id="cy-title">연도별 점검 횟수 누적 막대그래프</title></svg></div>
+      <div class="tableview" id="tbl-year" hidden></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>위탁사별 누적 점검 횟수</h2>
+        <button class="btn" type="button" data-toggle="tbl-co">표로 보기</button>
+      </div>
+      <p class="note">선택된 구간 기준 · 점검 횟수 내림차순(전 기간 기준 고정 정렬)</p>
+      <div class="plot"><svg id="chartCo" role="img" aria-labelledby="cc-title"><title id="cc-title">위탁사별 누적 점검 횟수 막대그래프</title></svg></div>
+      <div class="tableview" id="tbl-co" hidden></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>점검 타임라인</h2>
+      <button class="btn" type="button" data-toggle="tbl-tl">표로 보기</button>
+    </div>
+    <p class="note">점 하나가 점검 1건입니다. 가로축은 점검일, 세로축은 위탁사입니다.</p>
+    <div class="legend" id="legend2"></div>
+    <div class="plot"><svg id="chartTl" role="img" aria-labelledby="ct-title"><title id="ct-title">위탁사별 점검일 타임라인</title></svg></div>
+    <div class="tableview" id="tbl-tl" hidden></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>전체 점검 이력</h2>
+      <span class="note" style="margin:0" id="histCount"></span>
+    </div>
+    <div class="tablewrap" id="histTable"></div>
+  </section>
+
+  <footer>
+    <strong>집계 기준</strong>
+    <ul>
+      <li>폴더명에 <em>(현장실사)</em>가 표기된 건은 <b>현장실사</b>, 그 외는 서류 제출·체크리스트 회신 방식의 <b>서면점검</b>으로 분류했습니다.</li>
+      <li>동일 위탁사의 계열 채널(예: 신세계 강남점·신세계몰, 롯데쇼핑 e커머스·현대카드M몰)은 하나의 위탁사로 통합 집계했습니다.</li>
+      <li>‘증빙자료 수’는 각 점검 폴더에 보관된 하위 파일 개수(하위 폴더 포함)로, 제출 문서량의 참고 지표입니다.</li>
+      <li>2026년은 2026-06-25 접수분까지 반영된 진행 중 수치입니다.</li>
+    </ul>
+  </footer>
+</div>
+
+<div id="tip" role="status" aria-live="polite"></div>
+
+<script>
+const SURFACE = () => getComputedStyle(document.documentElement).getPropertyValue('--surface-1').trim();
+
+const DATA = [
+  {d:"2023-08-01", co:"롯데쇼핑 e커머스", kind:"서면점검", files:2,  raw:"롯데쇼핑e커머스 개인정보 사전 현황점검"},
+  {d:"2023-08-11", co:"티미마케팅",       kind:"서면점검", files:12, raw:"티미마케팅"},
+  {d:"2023-09-14", co:"현대이지웰",       kind:"서면점검", files:4,  raw:"현대이지웰"},
+  {d:"2023-11-10", co:"KT알파쇼핑",       kind:"서면점검", files:19, raw:"KT알파쇼핑(K쇼핑)"},
+  {d:"2023-11-22", co:"삼성카드",         kind:"서면점검", files:9,  raw:"삼성카드"},
+  {d:"2024-05-14", co:"코스트코",         kind:"현장실사", files:11, raw:"코스트코 (현장실사)"},
+  {d:"2024-06-03", co:"비즈마켓",         kind:"서면점검", files:4,  raw:"비즈마켓"},
+  {d:"2024-06-17", co:"위펀",             kind:"서면점검", files:2,  raw:"위펀"},
+  {d:"2024-06-24", co:"롯데쇼핑 e커머스", kind:"현장실사", files:16, raw:"롯데쇼핑e커머스_현대카드M몰 (현장실사)"},
+  {d:"2024-06-25", co:"KT알파쇼핑",       kind:"서면점검", files:19, raw:"KT알파쇼핑"},
+  {d:"2024-08-27", co:"삼성카드",         kind:"현장실사", files:31, raw:"삼성카드 (현장실사)"},
+  {d:"2024-09-06", co:"LG CNS",           kind:"현장실사", files:4,  raw:"LGCNS 라이프케어 (현장실사)"},
+  {d:"2024-11-14", co:"신세계",           kind:"서면점검", files:9,  raw:"신세계 강남점"},
+  {d:"2024-12-06", co:"코오롱티슈진",     kind:"서면점검", files:1,  raw:"코오롱티슈진"},
+  {d:"2025-04-10", co:"KT알파쇼핑",       kind:"서면점검", files:22, raw:"KT알파쇼핑"},
+  {d:"2025-04-15", co:"신세계",           kind:"현장실사", files:13, raw:"신세계 (현장실사)"},
+  {d:"2025-04-29", co:"개인정보보호협회", kind:"현장실사", files:67, raw:"개인정보보호협회 (현장실사)"},
+  {d:"2025-05-09", co:"코스트코",         kind:"현장실사", files:7,  raw:"코스트코 (현장실사)"},
+  {d:"2025-09-26", co:"삼성카드",         kind:"현장실사", files:16, raw:"삼성카드 (현장실사)"},
+  {d:"2025-09-29", co:"LG CNS",           kind:"서면점검", files:4,  raw:"LGCNS"},
+  {d:"2025-11-04", co:"코리아세븐",       kind:"서면점검", files:7,  raw:"코리아세븐"},
+  {d:"2026-04-15", co:"코오롱티슈진",     kind:"서면점검", files:5,  raw:"코오롱티슈진"},
+  {d:"2026-04-27", co:"행복에프엔씨",     kind:"서면점검", files:4,  raw:"행복에프엔씨"},
+  {d:"2026-05-08", co:"코스트코",         kind:"현장실사", files:15, raw:"코스트코 (현장실사)"},
+  {d:"2026-05-21", co:"개인정보보호협회", kind:"현장실사", files:75, raw:"개인정보보호협회 (현장실사)"},
+  {d:"2026-06-11", co:"신세계",           kind:"현장실사", files:16, raw:"신세계몰 (현장실사)"},
+  {d:"2026-06-25", co:"LG CNS",           kind:"서면점검", files:5,  raw:"LGCNS"},
+];
+DATA.forEach(r => { r.year = +r.d.slice(0,4); r.t = Date.parse(r.d); });
+
+const YEARS = [2023, 2024, 2025, 2026];
+const KINDS = ["현장실사", "서면점검"];                 // stack order: bottom → top
+const KIND_COLOR = { "현장실사": "var(--series-1)", "서면점검": "var(--series-2)" };
+
+// entity order is fixed by all-time totals so filtering never reshuffles rows
+const CO_ORDER = (() => {
+  const m = new Map();
+  DATA.forEach(r => m.set(r.co, (m.get(r.co) || 0) + 1));
+  return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).map(e => e[0]);
+})();
+
+let fYear = "all", fKind = "all";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const slice = () => DATA.filter(r => (fYear === "all" || r.year === +fYear) && (fKind === "all" || r.kind === fKind));
+
+/* ── tooltip ─────────────────────────────────────────── */
+const tip = document.getElementById('tip');
+function showTip(html, x, y) {
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const b = tip.getBoundingClientRect();
+  let left = x + 14, top = y - b.height - 12;
+  if (left + b.width > innerWidth - 8) left = x - b.width - 14;
+  if (top < 8) top = y + 18;
+  tip.style.left = left + 'px'; tip.style.top = top + 'px';
+}
+const hideTip = () => { tip.style.opacity = 0; };
+function bindTip(el, html) {
+  const at = e => { const r = el.getBoundingClientRect(); showTip(html, e.clientX ?? r.left + r.width / 2, e.clientY ?? r.top); };
+  el.addEventListener('mouseenter', at);
+  el.addEventListener('mousemove', at);
+  el.addEventListener('mouseleave', hideTip);
+  el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); showTip(html, r.left + r.width / 2, r.top); });
+  el.addEventListener('blur', hideTip);
+}
+
+/* ── svg helpers ─────────────────────────────────────── */
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function txt(parent, x, y, s, cls, anchor, baseline) {
+  const t = el('text', { x, y, class: cls, 'text-anchor': anchor || 'middle' }, parent);
+  if (baseline) t.setAttribute('dominant-baseline', baseline);
+  t.textContent = s;
+  return t;
+}
+// rect with rounded top corners only (square at the baseline)
+function topRoundedPath(x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, h, w / 2));
+  return `M${x},${y + h} L${x},${y + r} Q${x},${y} ${x + r},${y} L${x + w - r},${y} Q${x + w},${y} ${x + w},${y + r} L${x + w},${y + h} Z`;
+}
+// rect with rounded right corners only (square at the baseline)
+function rightRoundedPath(x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w, h / 2));
+  return `M${x},${y} L${x + w - r},${y} Q${x + w},${y} ${x + w},${y + r} L${x + w},${y + h - r} Q${x + w},${y + h} ${x + w - r},${y + h} L${x},${y + h} Z`;
+}
+// counts are whole numbers, so the step is always an integer — no 2.5 / 7.5 ticks
+function niceTicks(max, count) {
+  if (max <= 0) return { max: 1, ticks: [0, 1] };
+  const raw = max / count, mag = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1))));
+  const step = Math.max(1, ([1, 2, 5, 10].map(m => m * mag).find(s => s >= raw) || 10 * mag));
+  const top = Math.ceil(max / step) * step, ticks = [];
+  for (let v = 0; v <= top + 1e-9; v += step) ticks.push(v);
+  return { max: top, ticks };
+}
+const clear = svg => { [...svg.querySelectorAll(':scope > *:not(title)')].forEach(n => n.remove()); };
+
+/* ── legends ─────────────────────────────────────────── */
+function renderLegend(id) {
+  document.getElementById(id).innerHTML = KINDS.map(k =>
+    `<span><i class="swatch" style="background:${KIND_COLOR[k]}"></i>${k}</span>`).join('');
+}
+
+/* ── chart 1: 연도별 누적 컬럼 ───────────────────────── */
+function chartYear(rows) {
+  const svg = document.getElementById('chartYear'); clear(svg);
+  const W = 700, H = 330, mL = 46, mR = 18, mT = 30, mB = 46;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const pw = W - mL - mR, ph = H - mT - mB;
+
+  const per = YEARS.map(y => {
+    const o = { y, total: 0 };
+    KINDS.forEach(k => o[k] = rows.filter(r => r.year === y && r.kind === k).length);
+    o.total = KINDS.reduce((s, k) => s + o[k], 0);
+    return o;
+  });
+  const { max, ticks } = niceTicks(Math.max(1, ...per.map(p => p.total)), 4);
+  const yS = v => mT + ph - (v / max) * ph;
+
+  ticks.forEach(t => {
+    el('line', { x1: mL, x2: mL + pw, y1: yS(t), y2: yS(t), stroke: t === 0 ? 'var(--axis)' : 'var(--grid)', 'stroke-width': 1 }, svg);
+    txt(svg, mL - 10, yS(t), t, 'axis-text', 'end', 'middle');
+  });
+
+  const band = pw / YEARS.length, BW = 24, GAP = 2;
+  per.forEach((p, i) => {
+    const cx = mL + band * (i + 0.5), x = cx - BW / 2;
+    const topKind = [...KINDS].reverse().find(k => p[k] > 0);
+    let acc = 0;
+    KINDS.forEach(k => {
+      const v = p[k]; if (!v) return;
+      const y0 = yS(acc), y1 = yS(acc + v);
+      let h = y0 - y1;
+      const isTop = k === topKind;
+      if (!isTop) h = Math.max(1, h - GAP);          // 2px surface gap between segments
+      const d = isTop ? topRoundedPath(x, y1, BW, h, 4) : `M${x},${y1 + h} L${x},${y1} L${x + BW},${y1} L${x + BW},${y1 + h} Z`;
+      const path = el('path', { d, fill: KIND_COLOR[k], tabindex: 0, class: 'hit', role: 'img' }, svg);
+      path.setAttribute('aria-label', `${p.y}년 ${k} ${v}건`);
+      bindTip(path, `<b>${p.y}년 · ${k}</b><br><span class="t-sub">점검 ${v}건 / 연간 총 ${p.total}건</span>`);
+      acc += v;
+    });
+    if (p.total > 0) txt(svg, cx, yS(p.total) - 9, p.total, 'val-text');
+    txt(svg, cx, mT + ph + 20, p.y, 'axis-text');
+  });
+  txt(svg, mL + pw / 2, H - 8, '연도', 'axis-text');
+}
+
+/* ── chart 2: 위탁사별 가로 막대 ─────────────────────── */
+function chartCo(rows) {
+  const svg = document.getElementById('chartCo'); clear(svg);
+  const mL = 118, mR = 44, mT = 14, mB = 38, ROW = 26, BH = 14;
+  const W = 700, H = mT + ROW * CO_ORDER.length + mB;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const pw = W - mL - mR;
+
+  const counts = CO_ORDER.map(c => ({ co: c, n: rows.filter(r => r.co === c).length,
+                                      f: rows.filter(r => r.co === c).reduce((s, r) => s + r.files, 0) }));
+  const { max, ticks } = niceTicks(Math.max(1, ...counts.map(c => c.n)), 4);
+  const xS = v => mL + (v / max) * pw;
+
+  ticks.forEach(t => {
+    el('line', { x1: xS(t), x2: xS(t), y1: mT, y2: mT + ROW * CO_ORDER.length, stroke: t === 0 ? 'var(--axis)' : 'var(--grid)', 'stroke-width': 1 }, svg);
+    txt(svg, xS(t), mT + ROW * CO_ORDER.length + 18, t, 'axis-text');
+  });
+
+  counts.forEach((c, i) => {
+    const y = mT + ROW * i + (ROW - BH) / 2;
+    txt(svg, mL - 10, y + BH / 2, c.co, 'cat-text', 'end', 'middle');
+    if (c.n > 0) {
+      const w = Math.max(3, xS(c.n) - mL);
+      const p = el('path', { d: rightRoundedPath(mL, y, w, BH, 4), fill: 'var(--series-1)', tabindex: 0, class: 'hit', role: 'img' }, svg);
+      p.setAttribute('aria-label', `${c.co} ${c.n}건`);
+      bindTip(p, `<b>${esc(c.co)}</b><br><span class="t-sub">점검 ${c.n}건 · 증빙 ${c.f}건</span>`);
+      txt(svg, mL + w + 8, y + BH / 2, c.n, 'val-text', 'start', 'middle');
+    } else {
+      txt(svg, mL + 8, y + BH / 2, '0', 'axis-text', 'start', 'middle');
+    }
+  });
+  txt(svg, mL + pw / 2, H - 6, '점검 횟수(건)', 'axis-text');
+}
+
+/* ── chart 3: 타임라인 ───────────────────────────────── */
+function chartTl(rows) {
+  const svg = document.getElementById('chartTl'); clear(svg);
+  const mL = 118, mR = 24, mT = 16, mB = 42, ROW = 24;
+  const W = 700, H = mT + ROW * CO_ORDER.length + mB;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const pw = W - mL - mR, t0 = Date.parse('2023-01-01'), t1 = Date.parse('2027-01-01');
+  const xS = t => mL + ((t - t0) / (t1 - t0)) * pw;
+
+  CO_ORDER.forEach((c, i) => {
+    const y = mT + ROW * i + ROW / 2;
+    el('line', { x1: mL, x2: mL + pw, y1: y, y2: y, stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
+    txt(svg, mL - 10, y, c, 'cat-text', 'end', 'middle');
+  });
+  YEARS.concat(2027).forEach(y => {
+    const x = xS(Date.parse(y + '-01-01'));
+    el('line', { x1: x, x2: x, y1: mT, y2: mT + ROW * CO_ORDER.length, stroke: 'var(--axis)', 'stroke-width': 1 }, svg);
+    if (y <= 2026) txt(svg, xS(Date.parse(y + '-07-01')), mT + ROW * CO_ORDER.length + 20, y + '년', 'axis-text');
+  });
+
+  rows.forEach(r => {
+    const cy = mT + ROW * CO_ORDER.indexOf(r.co) + ROW / 2, cx = xS(r.t);
+    el('circle', { cx, cy, r: 5.5, fill: KIND_COLOR[r.kind], stroke: SURFACE(), 'stroke-width': 2 }, svg);
+    const hit = el('circle', { cx, cy, r: 12, fill: 'transparent', tabindex: 0, class: 'hit', role: 'img' }, svg);
+    hit.setAttribute('aria-label', `${r.co} ${r.d} ${r.kind}`);
+    bindTip(hit, `<b>${esc(r.co)}</b><br><span class="t-sub">${r.d} · ${r.kind}<br>증빙자료 ${r.files}건</span>`);
+  });
+}
+
+/* ── tiles ───────────────────────────────────────────── */
+function tiles(rows) {
+  const total = rows.length;
+  const cos = new Set(rows.map(r => r.co)).size;
+  const on = rows.filter(r => r.kind === '현장실사').length;
+  const off = total - on;
+  const files = rows.reduce((s, r) => s + r.files, 0);
+  const pct = total ? Math.round(on / total * 100) : 0;
+  document.getElementById('tiles').innerHTML = `
+    <div class="tile hero"><div class="label">총 점검 건수</div><div class="value">${total}<span class="unit">건</span></div><div class="foot">${fYear === 'all' ? '2023–2026 누적' : fYear + '년'}${fKind === 'all' ? '' : ' · ' + fKind}</div></div>
+    <div class="tile"><div class="label">점검 위탁사 수</div><div class="value">${cos}<span class="unit">개사</span></div><div class="foot">중복 제외</div></div>
+    <div class="tile"><div class="label">현장실사</div><div class="value">${on}<span class="unit">건</span></div><div class="foot">전체의 ${pct}%</div></div>
+    <div class="tile"><div class="label">서면점검</div><div class="value">${off}<span class="unit">건</span></div><div class="foot">전체의 ${100 - pct}%</div></div>
+    <div class="tile"><div class="label">제출 증빙자료</div><div class="value">${files}<span class="unit">건</span></div><div class="foot">점검당 평균 ${total ? (files / total).toFixed(1) : 0}건</div></div>`;
+}
+
+/* ── table views ─────────────────────────────────────── */
+function tableYear(rows) {
+  const body = YEARS.map(y => {
+    const s = rows.filter(r => r.year === y);
+    const on = s.filter(r => r.kind === '현장실사').length;
+    return `<tr><th class="tl">${y}년</th><td>${s.length}</td><td>${on}</td><td>${s.length - on}</td>
+      <td>${new Set(s.map(r => r.co)).size}</td><td>${s.reduce((a, r) => a + r.files, 0)}</td></tr>`;
+  }).join('');
+  document.getElementById('tbl-year').innerHTML = `<div class="tablewrap"><table>
+    <caption>연도별 점검 현황 (표 보기)</caption>
+    <thead><tr><th class="tl">연도</th><th>총 점검</th><th>현장실사</th><th>서면점검</th><th>위탁사 수</th><th>증빙자료</th></tr></thead>
+    <tbody>${body}</tbody>
+    <tfoot><tr><th class="tl">합계</th><td>${rows.length}</td><td>${rows.filter(r => r.kind === '현장실사').length}</td>
+      <td>${rows.filter(r => r.kind === '서면점검').length}</td><td>${new Set(rows.map(r => r.co)).size}</td>
+      <td>${rows.reduce((a, r) => a + r.files, 0)}</td></tr></tfoot></table></div>`;
+}
+function tableCo(rows) {
+  const body = CO_ORDER.map(c => {
+    const s = rows.filter(r => r.co === c);
+    const ys = YEARS.map(y => `<td>${s.filter(r => r.year === y).length}</td>`).join('');
+    const dates = s.map(r => r.d).sort();
+    return `<tr><th class="tl">${esc(c)}</th><td>${s.length}</td>${ys}
+      <td>${s.filter(r => r.kind === '현장실사').length}</td><td>${s.filter(r => r.kind === '서면점검').length}</td>
+      <td class="tl">${dates[0] || '-'}</td><td class="tl">${dates[dates.length - 1] || '-'}</td>
+      <td>${s.reduce((a, r) => a + r.files, 0)}</td></tr>`;
+  }).join('');
+  document.getElementById('tbl-co').innerHTML = `<div class="tablewrap"><table>
+    <caption>위탁사별 점검 현황 (표 보기)</caption>
+    <thead><tr><th class="tl">위탁사</th><th>총 점검</th>${YEARS.map(y => `<th>${y}</th>`).join('')}
+      <th>현장실사</th><th>서면점검</th><th class="tl">최초 점검일</th><th class="tl">최근 점검일</th><th>증빙자료</th></tr></thead>
+    <tbody>${body}</tbody>
+    <tfoot><tr><th class="tl">합계</th><td>${rows.length}</td>${YEARS.map(y => `<td>${rows.filter(r => r.year === y).length}</td>`).join('')}
+      <td>${rows.filter(r => r.kind === '현장실사').length}</td><td>${rows.filter(r => r.kind === '서면점검').length}</td>
+      <td colspan="2"></td><td>${rows.reduce((a, r) => a + r.files, 0)}</td></tr></tfoot></table></div>`;
+}
+function historyRows(rows) {
+  return rows.slice().sort((a, b) => a.t - b.t).map((r, i) =>
+    `<tr><td>${i + 1}</td><td class="tl">${r.d}</td><td class="tl">${esc(r.co)}</td>
+     <td class="tl"><i class="dot-inline" style="background:${KIND_COLOR[r.kind]}"></i>${r.kind}</td>
+     <td>${r.files}</td><td class="tl">${esc(r.raw)}</td></tr>`).join('');
+}
+function tables(rows) {
+  tableYear(rows); tableCo(rows);
+  document.getElementById('tbl-tl').innerHTML = `<div class="tablewrap"><table>
+    <caption>점검 타임라인 (표 보기)</caption>
+    <thead><tr><th>#</th><th class="tl">점검일</th><th class="tl">위탁사</th><th class="tl">점검 구분</th><th>증빙자료</th><th class="tl">원본 폴더명</th></tr></thead>
+    <tbody>${historyRows(rows)}</tbody></table></div>`;
+  document.getElementById('histTable').innerHTML = `<table>
+    <thead><tr><th>#</th><th class="tl">점검일</th><th class="tl">위탁사</th><th class="tl">점검 구분</th><th>증빙자료</th><th class="tl">원본 폴더명</th></tr></thead>
+    <tbody>${historyRows(rows)}</tbody>
+    <tfoot><tr><th class="tl" colspan="4">합계 ${rows.length}건</th><td>${rows.reduce((a, r) => a + r.files, 0)}</td><td></td></tr></tfoot></table>`;
+  document.getElementById('histCount').textContent = `${rows.length}건 표시 중`;
+}
+
+/* ── render ──────────────────────────────────────────── */
+function render() {
+  const rows = slice();
+  hideTip();
+  tiles(rows); chartYear(rows); chartCo(rows); chartTl(rows); tables(rows);
+  document.getElementById('sliceInfo').textContent =
+    `${fYear === 'all' ? '전체 연도' : fYear + '년'} · ${fKind === 'all' ? '전체 구분' : fKind} — ${rows.length}건`;
+}
+
+/* ── filters, toggles, theme ─────────────────────────── */
+function buildChips(hostId, opts, get, set) {
+  const host = document.getElementById(hostId);
+  host.innerHTML = opts.map(o => `<button class="chip" type="button" data-v="${o.v}" aria-pressed="${get() === o.v}">${o.l}</button>`).join('');
+  host.addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    set(b.dataset.v);
+    [...host.children].forEach(c => c.setAttribute('aria-pressed', c === b));
+    render();
+  });
+}
+buildChips('yearChips', [{ v: 'all', l: '전체' }].concat(YEARS.map(y => ({ v: String(y), l: y + '년' }))),
+  () => fYear, v => fYear = v);
+buildChips('kindChips', [{ v: 'all', l: '전체' }].concat(KINDS.map(k => ({ v: k, l: k }))),
+  () => fKind, v => fKind = v);
+
+document.querySelectorAll('[data-toggle]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const t = document.getElementById(btn.dataset.toggle);
+    t.hidden = !t.hidden;
+    btn.textContent = t.hidden ? '표로 보기' : '표 닫기';
+  });
+});
+
+const themeBtn = document.getElementById('themeBtn');
+function isDark() {
+  const s = document.documentElement.getAttribute('data-theme');
+  return s ? s === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+}
+function syncThemeBtn() { themeBtn.textContent = isDark() ? '라이트 모드' : '다크 모드'; }
+themeBtn.addEventListener('click', () => {
+  document.documentElement.setAttribute('data-theme', isDark() ? 'light' : 'dark');
+  syncThemeBtn(); render();     // re-render so the surface-colored dot rings follow the theme
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { syncThemeBtn(); render(); });
+
+renderLegend('legend1'); renderLegend('legend2'); syncThemeBtn(); render();
+</script>
+</body>
+</html>
